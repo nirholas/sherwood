@@ -1,13 +1,8 @@
 # Sherwood
 
-**Halt-aware lending against tokenized equities on Robinhood Chain.**
+Sherwood is a set of Solidity lending contracts, a TypeScript SDK and a keeper and reporter service that let people borrow USDG against tokenized equities on Robinhood Chain (`eip155:4663`). It prices collateral with a Uniswap v3 TWAP that is bounded by quotes attested by a quorum of reporters, stops interest and liquidations while an issuer has paused a token, and reads stock splits off the token itself.
 
-Robinhood Chain (`eip155:4663`) carries 254 tokenized equities with real liquidity: SPY alone holds
-$8.5M of on-chain liquidity against $119M of daily volume, alongside NVDA, AAPL, TSLA, GLD, SGOV and
-250 others. It carries no price oracle of any kind. Nothing on the chain can lend, margin, or settle
-a derivative against a stock, because nothing can safely say what a stock is worth.
-
-Sherwood is that layer, and the lending markets that prove it works.
+Robinhood Chain carries tokenized equities, but no price oracle of any kind. Nothing on the chain can lend, margin, or settle a derivative against a stock, because nothing can safely say what a stock is worth. Sherwood is that layer, and the lending markets that prove it works. The SDK asset registry lists the 38 equities that have a USDG pool deep enough to produce a 30-minute TWAP (generated from the chain by `scripts/discover-pools.mjs`).
 
 - **[docs/oracle.md](docs/oracle.md)** how the price is decided, and why neither source can move it alone
 - **[docs/halts.md](docs/halts.md)** what happens when the issuer pauses a token, and why it matters more than it sounds
@@ -35,8 +30,9 @@ away from the pool. Either way the feed goes dark rather than picking a winner. 
 oracle: the trustless source decides, and the trusted one can only ever refuse to confirm, so a
 compromised signer cannot mint value out of nothing.
 
-The bands are measured, not guessed. Across all 38 listed equities the on-chain token tracks its
-underlying to a **median of 65 basis points** and a **90th percentile of 163**:
+The bands come from measuring the chain rather than guessing. `reporter verify` compares every listed
+token with its exchange quote. This is the output of one run, a snapshot taken when the page was
+written (the registry then had 38 equities, 37 of them priced), not a promise about any later run:
 
 ```
 $ pnpm --filter @sherwood/reporter exec tsx src/verify.ts
@@ -52,8 +48,8 @@ LULU        100.12       121.77     -1778bps   outside both bands
 37 priced, median deviation 65bps, 90th percentile 163bps
 ```
 
-LULU is the case the rule exists for: a genuine 18% dislocation between the token and the share. The
-oracle refuses to price it, and no market can lend against it, which is the correct answer.
+LULU is the case the rule exists for: in that run, a genuine 18% dislocation between the token and the share. The
+oracle refuses to price a token that is outside both bands, so no market can lend against it while the gap lasts.
 
 ### 2. A halted token cannot be liquidated at any price, so the market stops charging for the time
 
@@ -227,9 +223,59 @@ The oracle does have an owner, and that is a real trust assumption: it can confi
 reporters. It cannot set a price, cannot bypass the deviation band, and cannot touch a market's terms
 or anyone's position. See [docs/oracle.md](docs/oracle.md#trust).
 
+## What it does with funds and keys
+
+Sherwood is non-custodial protocol code plus three off-chain programs. Nothing here promises a return, and nothing moves funds without a key you supply.
+
+- **Markets** (`SherwoodMarket`): users supply USDG, post a tokenized equity as collateral and borrow USDG against it. A market has no owner, no upgrade path and no pause, and its parameters are fixed at construction.
+- **Oracle** (`SherwoodOracle`): has an owner who can configure assets and rotate reporters. It cannot set a price.
+- **API** (`apps/api`): read-only. It needs `SHERWOOD_FACTORY`, `SHERWOOD_ORACLE` and an RPC URL, and no key.
+- **Reporter** (`apps/reporter`): fetches keyless CNBC and Yahoo equity quotes, signs them, and posts a quorum to the oracle. It needs `REPORTER_PRIVATE_KEYS` and pays gas from those accounts. `DRY_RUN=1` computes and logs but sends nothing.
+- **Keeper** (`apps/keeper`): liquidates unhealthy positions. With no `KEEPER_PRIVATE_KEY` it only reports (dry run is forced on), and `pnpm --filter @sherwood/keeper scan` is always read-only. With a key it simulates each liquidation before sending it and skips repayments below `MIN_REPAY_USDG` (default 1 USDG). `DRY_RUN=1` keeps it report-only even with a key.
+- **Deploy scripts** (`contracts/script`) broadcast real transactions only when you pass `--broadcast` and a `DEPLOYER_KEY`.
+- **`pnpm demo` and `pnpm e2e`** run against a local fork of the chain, so no real funds are involved.
+
+## FAQ
+
+### What is Sherwood?
+
+A lending protocol for tokenized equities on Robinhood Chain: isolated markets, an oracle that bounds a Uniswap v3 TWAP with attested exchange quotes, and a keeper, reporter, API and web app around them. See [docs/architecture.md](docs/architecture.md).
+
+### How does Sherwood price collateral?
+
+It settles on the Uniswap v3 TWAP, because that is what a liquidator can sell into. A quorum of reporters attests the exchange price, and that attestation only bounds the TWAP. If the two disagree by more than the configured band (defaults 200 bps in the regular session and 500 bps outside it), the oracle serves no price rather than picking a side. Details are in [docs/oracle.md](docs/oracle.md).
+
+### What happens to a loan when the issuer pauses the token?
+
+The market stops accruing interest, refuses new borrows and collateral withdrawals, and keeps repayment, supply and depositor withdrawals open. After the price returns, the liquidation bonus ramps up from zero over the grace window (4 hours in the documented deployment). See [docs/halts.md](docs/halts.md).
+
+### How are stock splits handled?
+
+The stock tokens publish a `uiMultiplier` and the next one with its effective time. A scheduled fall is applied to collateral value as soon as it is announced, a scheduled rise is not credited early, and the oracle serves no price for one TWAP window after the change takes effect.
+
+### Is there an admin who can change a market or take funds?
+
+A market has none. Its terms are immutable and its address is derived from them, so changing terms means deploying a new market. The oracle owner can configure assets and rotate reporters but cannot set a price or touch positions. See [docs/oracle.md](docs/oracle.md#trust).
+
+### How do I try it without real money?
+
+`pnpm demo` forks Robinhood Chain with Foundry's `anvil`, deploys the protocol, opens two markets and serves the app locally. `pnpm demo -- --halt` starts with SPY paused. You need Node, pnpm and [Foundry](https://book.getfoundry.sh/) installed.
+
+### Which equities are supported, and which SDK do I use?
+
+`packages/sdk` (`@sherwood/sdk`, not published to npm; use it from this workspace) ships a generated registry of 38 equities with their USDG pools, a typed client and risk math that mirrors the contracts. Regenerate the registry with `pnpm discover`.
+
+### Is there a keeper I can run?
+
+Yes, `apps/keeper`. It reports by default and only sends transactions when you give it `KEEPER_PRIVATE_KEY`. Setup is in [apps/keeper/README.md](apps/keeper/README.md).
+
+### Which license does it use?
+
+The README and the SDK package declare MIT. There is no root LICENSE file yet, and GitHub does not detect one, so check before reusing the code. `plugins/sherwood` carries its own Apache-2.0 LICENSE.
+
 ## Licence
 
-MIT.
+MIT, as declared by the SDK package (see the FAQ above on the missing root LICENSE file).
 
 ## Star History
 
