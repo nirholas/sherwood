@@ -102,7 +102,7 @@ return maxDebt1e8 >= debtAssets * 1e2;
 
 | Suite | Command | Covers |
 |---|---|---|
-| Unit and fuzz | `forge test --root contracts` | 55 tests: oracle statuses, corporate actions, halt shield, grace ramp, bad debt, basket claims, two fuzz invariants |
+| Unit and fuzz | `forge test --root contracts` | 56 tests: oracle statuses, corporate actions, halt shield, grace ramp, bad debt, basket claims, two fuzz properties, and a stateful invariant suite over the market (256 runs of 500 calls) |
 | Live chain | `RHC_RPC_URL=... forge test --match-contract Fork` | 6 tests against the real SPY token, the real shared beacon, and the real pool |
 | TypeScript | `pnpm -r test` | 54 tests: risk math mirroring, EIP-712 encoding, the NYSE calendar, keeper economics, API routing |
 | End to end | `node scripts/e2e.mjs` | The whole protocol on a fork, with real tokens and real swaps |

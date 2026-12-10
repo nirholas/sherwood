@@ -5,7 +5,7 @@ someone's money.
 
 ```bash
 forge build                                            # build
-forge test                                             # 61 tests, 6 of them no-ops without an RPC
+forge test                                             # 62 tests, 6 of them no-ops without an RPC
 RHC_RPC_URL=https://rpc.mainnet.chain.robinhood.com \
   forge test --match-contract Fork -vv                 # 6 tests against the live chain
 ```
@@ -44,6 +44,7 @@ result is cross-checked against `slot0.sqrtPriceX96` squared on the live chain i
 | [`SherwoodOracle.t.sol`](test/SherwoodOracle.t.sol) | Tick decoding, quorum and signature ordering, the two-source rule in both directions, session bands, every halt status, the pending-split haircut and the post-split blackout |
 | [`SherwoodMarket.t.sol`](test/SherwoodMarket.t.sol) | Supply, borrow, repay, interest, the halt shield, the grace ramp, liquidation, bad-debt socialisation, deterministic addresses, and two fuzz invariants |
 | [`SherwoodBasket.t.sol`](test/SherwoodBasket.t.sol) | In-kind mint and redeem, deferred claims through a halt, reserved backing, checkpointing, degradation, and borrowing against a basket through a constituent halt |
+| [`invariant/SherwoodMarket.invariant.t.sol`](test/invariant/SherwoodMarket.invariant.t.sol) | Stateful invariants over random sequences of every market action plus price moves, stale quotes, gap-downs and issuer pauses: share and collateral bookkeeping, cash plus loans covering deposits, no orphaned debt, no interest while shielded, and the solvency, close-factor and bad-debt postconditions recorded by [`MarketHandler.sol`](test/invariant/MarketHandler.sol) |
 | [`Fork.t.sol`](test/Fork.t.sol) | The live SPY token, the shared beacon, the real pool, and a market created against the real pair |
 
 [`test/mocks/MockStock.sol`](test/mocks/MockStock.sol) is a behavioural transcription of the real
