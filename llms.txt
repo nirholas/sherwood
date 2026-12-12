@@ -1,0 +1,49 @@
+# Sherwood
+
+> Sherwood is halt-aware lending against tokenized equities on Robinhood Chain (eip155:4663): Solidity markets, a Uniswap v3 TWAP oracle bounded by attested quotes, a typed SDK, a liquidation keeper, a reporter and a read API.
+
+Sherwood lets people borrow USDG against tokenized equities. The oracle settles on the pool TWAP and uses a reporter quorum's exchange quotes only as a bound; if the two disagree beyond the band it serves no price. While an issuer has paused a token, a market stops accruing interest and refuses borrows and liquidations. Stock splits are read from the token's `uiMultiplier`. Markets are isolated, with no owner, upgrade path or pause; the oracle owner can configure assets and rotate reporters but cannot set a price. It is a pnpm workspace plus Foundry; nothing is published to npm. The README and SDK package declare MIT, but there is no root LICENSE file yet.
+
+## Run it
+
+Requires Node, pnpm and Foundry.
+
+- `pnpm install`, `pnpm build`, `pnpm test` (vitest)
+- `pnpm forge:build`, `pnpm forge:test` (fork tests in `Fork.t.sol` need `RHC_RPC_URL`)
+- `pnpm demo`: fork Robinhood Chain with anvil, deploy the protocol, open two markets and serve the API and app locally (`-- --halt` starts with SPY paused, `-- --check` asserts every surface and exits)
+- `pnpm e2e`: the whole protocol end to end on a fork
+- `pnpm discover`: regenerate the SDK asset registry from the live chain (`packages/sdk/src/assets.ts` is generated; do not hand-edit)
+- `pnpm abis`: regenerate ABIs
+
+## Docs
+
+- [README](https://github.com/nirholas/sherwood/blob/HEAD/README.md): design, verification, running it and FAQ
+- [The three things that make this different](https://github.com/nirholas/sherwood/blob/HEAD/README.md#the-three-things-that-make-this-different)
+- [Verification](https://github.com/nirholas/sherwood/blob/HEAD/README.md#verification)
+- [Layout](https://github.com/nirholas/sherwood/blob/HEAD/README.md#layout)
+- [Running it](https://github.com/nirholas/sherwood/blob/HEAD/README.md#running-it)
+- [Creating a market](https://github.com/nirholas/sherwood/blob/HEAD/README.md#creating-a-market)
+- [What is deliberately not here](https://github.com/nirholas/sherwood/blob/HEAD/README.md#what-is-deliberately-not-here)
+- [What it does with funds and keys](https://github.com/nirholas/sherwood/blob/HEAD/README.md#what-it-does-with-funds-and-keys)
+- [FAQ](https://github.com/nirholas/sherwood/blob/HEAD/README.md#faq)
+- [The oracle](https://github.com/nirholas/sherwood/blob/HEAD/docs/oracle.md): how the price is decided, and why neither source can move it alone
+- [Halts](https://github.com/nirholas/sherwood/blob/HEAD/docs/halts.md): what happens when the issuer pauses a token
+- [Markets](https://github.com/nirholas/sherwood/blob/HEAD/docs/markets.md): supplying, borrowing, liquidating
+- [Baskets](https://github.com/nirholas/sherwood/blob/HEAD/docs/baskets.md): diversifying halt risk rather than returns
+- [Deploying and operating Sherwood](https://github.com/nirholas/sherwood/blob/HEAD/docs/deployment.md)
+- [Architecture](https://github.com/nirholas/sherwood/blob/HEAD/docs/architecture.md): the map
+- [Contracts](https://github.com/nirholas/sherwood/blob/HEAD/contracts/README.md)
+- [@sherwood/sdk](https://github.com/nirholas/sherwood/blob/HEAD/packages/sdk/README.md): typed client, generated asset registry, risk math
+- [@sherwood/api](https://github.com/nirholas/sherwood/blob/HEAD/apps/api/README.md): read API that also serves the web app
+- [@sherwood/keeper](https://github.com/nirholas/sherwood/blob/HEAD/apps/keeper/README.md): liquidation bot that respects the halt shield
+- [@sherwood/reporter](https://github.com/nirholas/sherwood/blob/HEAD/apps/reporter/README.md): fetches, signs and posts equity quotes
+- [Sherwood web](https://github.com/nirholas/sherwood/blob/HEAD/apps/web/README.md): landing page and app, no bundler
+- [Skill: read Sherwood markets](https://github.com/nirholas/sherwood/blob/HEAD/plugins/sherwood/skills/read-sherwood-markets/SKILL.md): Claude Code plugin skill, read-only
+- [AGENTS.md](https://github.com/nirholas/sherwood/blob/HEAD/AGENTS.md): guidance for coding agents
+
+## Project
+
+- [Source](https://github.com/nirholas/sherwood)
+- [Issues](https://github.com/nirholas/sherwood/issues)
+- [Discussions](https://github.com/nirholas/sherwood/discussions)
+- [All repositories by nirholas](https://github.com/nirholas/nirholas#readme)
