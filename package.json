@@ -35,6 +35,6 @@
     "demo": "node scripts/demo.mjs"
   },
   "devDependencies": {
-    "viem": "^2.21.0"
+    "viem": "^2.58.11"
   }
 }
