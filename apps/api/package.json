@@ -10,6 +10,6 @@
     "start": "tsx src/main.ts",
     "dev": "tsx watch src/main.ts"
   },
-  "dependencies": { "@sherwood/sdk": "workspace:*", "viem": "^2.58.13" },
-  "devDependencies": { "@types/node": "^26.6.12", "tsx": "^4.23.16", "typescript": "^7.0.2", "vitest": "^5.1.2" }
+  "dependencies": { "@sherwood/sdk": "workspace:*", "viem": "^2.58.15" },
+  "devDependencies": { "@types/node": "^26.6.12", "tsx": "^4.23.16", "typescript": "^7.1.2", "vitest": "^5.1.2" }
 }
